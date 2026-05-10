@@ -1,0 +1,79 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Dark theme only - based on PostIn mobile app colors */
+    --background: 30 27% 6%; /* #16130B */
+    --foreground: 38 24% 87%; /* #EAE1D4 */
+
+    --card: 33 22% 11%; /* #231F17 */
+    --card-foreground: 38 24% 87%; /* #EAE1D4 */
+
+    --popover: 34 18% 15%; /* #2D2A21 */
+    --popover-foreground: 38 24% 87%;
+
+    --primary: 44 68% 65%; /* #E3C46C - golden */
+    --primary-foreground: 36 100% 12%; /* #3D2F00 */
+
+    --secondary: 40 34% 73%; /* #D5C5A1 */
+    --secondary-foreground: 39 52% 15%; /* #392F15 */
+
+    --muted: 34 18% 15%; /* #2D2A21 */
+    --muted-foreground: 36 19% 55%; /* #989080 */
+
+    --accent: 33 22% 11%; /* surfaceContainerDark */
+    --accent-foreground: 38 24% 87%;
+
+    --destructive: 10 100% 84%; /* #FFB4AB */
+    --destructive-foreground: 0 100% 20%; /* #690005 */
+
+    --border: 36 15% 26%; /* #4C4639 */
+    --input: 36 15% 26%;
+    --ring: 44 68% 65%; /* primary */
+
+    --radius: 0.75rem;
+
+    /* Custom colors */
+    --success: 122 25% 74%; /* #ADCFAE - tertiaryDark */
+    --warning: 44 68% 65%; /* primaryDark - golden for "mail" indicator */
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+@layer utilities {
+  .font-heading {
+    font-family: 'Poppins', sans-serif;
+  }
+
+  .font-body {
+    font-family: 'Inter', sans-serif;
+  }
+
+  .animate-bounce-slow {
+    animation: bounce-slow 2s ease-in-out infinite;
+  }
+}
+
+@keyframes bounce-slow {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}

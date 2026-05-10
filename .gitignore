@@ -1,0 +1,31 @@
+# macOS
+.DS_Store
+
+# Build directories
+firmware/build/
+firmware/managed_components/
+firmware/dependencies.lock
+mobile/.gradle/
+mobile/build/
+mobile/app/build/
+web/node_modules/
+web/dist/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment
+.env
+.env.local
+
+# Firebase
+serviceAccountKey.json
+google-services.json

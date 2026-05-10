@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Mailboxes - owners can read, authenticated users can update their own mailboxes
+    match /mailboxes/{mailboxId} {
+      allow read: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow write: if request.auth != null && resource.data.ownerId == request.auth.uid;
+
+      // History subcollection - same permissions as parent mailbox
+      match /history/{eventId} {
+        allow read: if request.auth != null &&
+          get(/databases/$(database)/documents/mailboxes/$(mailboxId)).data.ownerId == request.auth.uid;
+        // History is typically written by Cloud Functions, not clients
+        allow write: if false;
+      }
+    }
+
+    // Users - only owner can read/write their own document
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

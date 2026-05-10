@@ -1,0 +1,425 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[polish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{enumitem}
+
+\geometry{margin=2.5cm}
+
+% Konfiguracja listingów kodu
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    breaklines=true,
+    breakatwhitespace=true,
+    tabsize=4,
+    showstringspaces=false
+}
+
+\title{\textbf{Inteligentna Skrzynka na Listy}\\
+\large Dokumentacja techniczna projektu}
+\author{Maciej}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Przegląd systemu}
+
+Projekt \textit{Inteligentna Skrzynka na Listy} to system IoT oparty na mikrokontrołerze ESP32-C6, który automatycznie wykrywa obecność listu w skrzynce pocztowej i przesyła informacje o stanie skrzynki do serwera MQTT.
+
+\subsection{Wykorzystane technologie}
+\begin{itemize}[noitemsep]
+    \item \textbf{Platform}: ESP-IDF v5.5 (FreeRTOS)
+    \item \textbf{Mikrokontroler}: ESP32-C6 (RISC-V, WiFi 6, BLE 5.0)
+    \item \textbf{Komunikacja}: I2C Master Driver (nowe API), MQTT, WiFi WPA3-SAE
+    \item \textbf{Czujniki}: VL53L7CX ToF, AHT20, ADC
+    \item \textbf{Format danych}: JSON (cJSON library)
+\end{itemize}
+
+\section{Architektura systemu}
+
+System składa się z trzech głównych modułów z jasno rozdzielonymi odpowiedzialnościami:
+
+\subsection{Moduł sensor\_manager.c/h}
+
+\textbf{Odpowiedzialność}: Niskopoziomowa obsługa wszystkich czujników i peryferiów hardware'owych.
+
+\subsubsection{Obsługiwane czujniki}
+\begin{itemize}
+    \item \textbf{AHT20} (I2C 0x38) -- pomiar temperatury i wilgotności
+    \item \textbf{VL53L7CX} (I2C 0x29) -- czujnik ToF (Time-of-Flight) do detekcji listu, tryb 8×8 stref
+    \item \textbf{ADC} -- pomiar napięcia baterii przez dzielnik napięcia 1:2
+    \item \textbf{GPIO1} -- pin LPn do włączania/wyłączania zasilania czujnika VL53L7CX
+\end{itemize}
+
+\subsubsection{Kluczowe funkcje API}
+\begin{lstlisting}[language=C, caption=Publiczne API modułu sensor\_manager]
+esp_err_t sensors_init(void);
+// Inicjalizacja I2C, AHT20, ADC, konfiguracja GPIO
+
+esp_err_t sensors_wake_up_tof(void);
+// Włączenie VL53L7CX: LPn=HIGH, init, set ranging mode, start
+
+mailbox_data_t sensors_read_all(void);
+// Odczyt wszystkich danych z czujników
+
+esp_err_t sensors_shutdown(void);
+// Wyłączenie VL53L7CX (oszczędność energii ~20mA)
+\end{lstlisting}
+
+\subsubsection{Algorytm detekcji listu}
+
+Czujnik VL53L7CX zwraca dane z 64 stref (8×8). Algorytm detekcji:
+
+\begin{enumerate}
+    \item Iteracja przez wszystkie 64 strefy
+    \item Sprawdzenie czy \texttt{nb\_target\_detected[i] > 0}
+    \item Pominięcie stref ze statusem 255 i odległością < 10mm
+    \item Wyznaczenie minimalnej odległości spośród wszystkich wykrytych celów
+    \item List wykryty gdy: \textbf{10mm ≤ odległość ≤ 40mm}
+\end{enumerate}
+
+\textbf{Ważne}: Używamy \texttt{nb\_target\_detected} jako głównego kryterium zamiast \texttt{target\_status}, ponieważ czujnik zwraca różne statusy (6, 13, 5, 9), które nie są udokumentowane w sposób kompletny.
+
+\subsubsection{Zarządzanie energią}
+
+VL53L7CX domyślnie wyłączony (LPn=LOW), włączany tylko podczas pomiaru:
+\begin{itemize}
+    \item \textbf{Wyłączony}: ~0µA (brak zasilania)
+    \item \textbf{Włączony}: ~20mA (podczas rangingu)
+\end{itemize}
+
+\subsection{Moduł network\_manager.c/h}
+
+\textbf{Odpowiedzialność}: Komunikacja WiFi, MQTT oraz provisioning urządzenia.
+
+\subsubsection{Protokoły komunikacyjne}
+
+\begin{itemize}
+    \item \textbf{WiFi}: Tryb Station, WPA3-SAE, auto-reconnect
+    \item \textbf{MQTT}: broker.hivemq.com, QoS=1, keepalive=60s
+\end{itemize}
+
+\subsubsection{Topiki MQTT}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Topik} & \textbf{Kierunek} \\
+\midrule
+\texttt{mailbox/\{device\_id\}/data} & Publikacja danych (JSON) \\
+\texttt{mailbox/\{device\_id\}/status} & Publikacja statusu połączenia \\
+\texttt{mailbox/\{device\_id\}/commands} & Subskrypcja komend z serwera \\
+\bottomrule
+\end{tabular}
+\caption{Struktura topików MQTT}
+\end{table}
+
+\subsubsection{Kluczowe funkcje API}
+
+\begin{lstlisting}[language=C, caption=Publiczne API modułu network\_manager]
+esp_err_t network_init(void);
+// Inicjalizacja WiFi + MQTT
+
+esp_err_t network_connect(void);
+// Połączenie WiFi + MQTT (z retry)
+
+esp_err_t network_send_data(const mailbox_data_t *data);
+// Serializacja do JSON i wysłanie przez MQTT
+
+esp_err_t network_wait_for_commands(network_cmd_t *cmd,
+                                    int timeout_ms);
+// Czekanie na komendy z serwera (z watchdog reset)
+
+esp_err_t network_disconnect(void);
+// Rozłączenie WiFi/MQTT przed Deep Sleep
+\end{lstlisting}
+
+\subsubsection{Provisioning (BLE)}
+
+Urządzenie może być skonfigurowane przez Bluetooth Low Energy:
+\begin{itemize}
+    \item Urządzenie uruchamia się jako BLE GATT server
+    \item Aplikacja mobilna łączy się i ustawia: SSID, hasło WiFi, MQTT broker URI
+    \item Konfiguracja zapisywana w \textbf{NVS} (Non-Volatile Storage)
+    \item Automatyczne połączenie przy kolejnych bootach
+\end{itemize}
+
+\subsubsection{Obsługa watchdog}
+
+Wszystkie długie operacje resetują watchdog co 500ms:
+\begin{itemize}
+    \item Połączenie WiFi (~3s)
+    \item Połączenie MQTT (~7s)
+    \item Oczekiwanie na komendy (do 5s)
+\end{itemize}
+
+\subsection{Moduł main.c}
+
+\textbf{Odpowiedzialność}: Orkiestracja systemu, maszyna stanów, zarządzanie cyklem życia.
+
+\subsubsection{Maszyna stanów}
+
+\begin{lstlisting}[caption=Stany systemu]
+BOOT -> INIT_SENSORS -> WAKEUP_TOF -> READ_SENSORS ->
+CONNECT_NETWORK -> SEND_DATA -> WAIT_COMMANDS -> SLEEP
+\end{lstlisting}
+
+\subsubsection{Główny cykl pracy}
+
+\begin{enumerate}
+    \item \textbf{Budzenie} z Deep Sleep (co 5 minut lub przez GPIO0)
+    \item \textbf{Inicjalizacja} czujników (I2C, AHT20, ADC, GPIO)
+    \item \textbf{Pomiar}:
+        \begin{itemize}
+            \item Włączenie VL53L7CX (LPn=HIGH)
+            \item Odczyt temperatury, wilgotności (AHT20)
+            \item Odczyt odległości (VL53L7CX)
+            \item Odczyt napięcia baterii (ADC)
+        \end{itemize}
+    \item \textbf{Połączenie} WiFi + MQTT
+    \item \textbf{Wysyłka} danych w formacie JSON
+    \item \textbf{Oczekiwanie} na komendy (5 sekund)
+    \item \textbf{Wyłączenie}:
+        \begin{itemize}
+            \item Shutdown VL53L7CX (LPn=LOW)
+            \item Disconnect WiFi/MQTT
+        \end{itemize}
+    \item \textbf{Deep Sleep} na 5 minut
+\end{enumerate}
+
+\section{Format danych JSON}
+
+Przykładowe dane wysyłane przez MQTT:
+
+\begin{lstlisting}[language=json, caption=Przykładowy payload MQTT]
+{
+  "device_id": "MAILBOX_FFFE7F",
+  "timestamp": 4,
+  "temperature": 25.94,
+  "humidity": 41.92,
+  "distance": 18,
+  "battery": 6.36,
+  "is_box_in": true,
+  "aht20_valid": true,
+  "vl53l7cx_valid": true,
+  "battery_valid": true
+}
+\end{lstlisting}
+
+\section{Kluczowe wyzwania i rozwiązania}
+
+\subsection{Problem 1: VL53L7CX zwracał status 6 (no target)}
+
+\textbf{Przyczyna}: Kod sprawdzał tylko \texttt{target\_status == 5 || 9}, ale czujnik zwracał inne statusy (6, 13).
+
+\textbf{Rozwiązanie}:
+\begin{lstlisting}[language=C]
+// PRZED (nie działało):
+if (target_status == 5 || target_status == 9)
+
+// PO (działa):
+if (nb_target_detected[i] > 0 && target_status != 255)
+\end{lstlisting}
+
+Używamy \texttt{nb\_target\_detected} jako głównego kryterium detekcji.
+
+\subsection{Problem 2: Task watchdog timeout podczas inicjalizacji VL53L7CX}
+
+\textbf{Przyczyna}: \texttt{vl53l7cx\_init()} trwa \textasciitilde2.5s (ładowanie firmware do czujnika).
+
+\textbf{Rozwiązanie}:
+\begin{lstlisting}[language=C, caption=platform.c - VL53L7CX\_WaitMs()]
+uint8_t VL53L7CX_WaitMs(VL53L7CX_Platform *p_platform,
+                        uint32_t TimeMs) {
+    esp_task_wdt_reset();  // Reset watchdog przy każdym delay
+    vTaskDelay(pdMS_TO_TICKS(TimeMs));
+    return 0;
+}
+\end{lstlisting}
+
+Funkcja \texttt{VL53L7CX\_WaitMs()} jest wywoływana wielokrotnie podczas inicjalizacji, więc watchdog jest regularnie resetowany.
+
+\subsection{Problem 3: Watchdog timeout podczas połączenia MQTT}
+
+\textbf{Przyczyna}: \texttt{xEventGroupWaitBits()} czekał do 10s bez resetowania watchdog.
+
+\textbf{Rozwiązanie}:
+\begin{lstlisting}[language=C, caption=Pętla z watchdog reset]
+while (elapsed_ms < NETWORK_MQTT_CONNECT_TIMEOUT_MS) {
+    esp_task_wdt_reset();  // Co 500ms
+
+    EventBits_t bits = xEventGroupWaitBits(
+        s_network_event_group,
+        MQTT_CONNECTED_BIT,
+        pdFALSE, pdTRUE,
+        pdMS_TO_TICKS(500)  // Krótki timeout
+    );
+
+    if (bits & MQTT_CONNECTED_BIT) return ESP_OK;
+    elapsed_ms += 500;
+}
+\end{lstlisting}
+
+\subsection{Problem 4: Niewłaściwe piny GPIO}
+
+\textbf{Przyczyna}: Dokumentacja ogólna ESP32-C6 vs rzeczywiste mapowanie Seeed XIAO ESP32-C6.
+
+\textbf{Rozwiązanie}: Weryfikacja z dokumentacją producenta płytki:
+\begin{lstlisting}[language=C]
+#define SENSORS_I2C_SDA_PIN    GPIO_NUM_22  // D4
+#define SENSORS_I2C_SCL_PIN    GPIO_NUM_23  // D5
+\end{lstlisting}
+
+\subsection{Problem 5: VL53L7CX wymaga trybu CONTINUOUS}
+
+\textbf{Przyczyna}: Brak konfiguracji ranging mode po inicjalizacji czujnika.
+
+\textbf{Rozwiązanie}:
+\begin{lstlisting}[language=C, caption=Sekwencja inicjalizacji VL53L7CX]
+vl53l7cx_init(&s_vl53l7cx_dev);
+vl53l7cx_set_resolution(&dev, VL53L7CX_RESOLUTION_8X8);
+vl53l7cx_set_ranging_frequency_hz(&dev, 1);
+vl53l7cx_set_ranging_mode(&dev,
+    VL53L7CX_RANGING_MODE_CONTINUOUS);  // KLUCZOWE!
+vl53l7cx_start_ranging(&dev);
+\end{lstlisting}
+
+Zgodnie z przykładami STMicroelectronics, tryb CONTINUOUS musi być ustawiony przed \texttt{start\_ranging()}.
+
+\section{Parametry konfiguracyjne}
+
+\subsection{Czujnik VL53L7CX}
+\begin{lstlisting}[language=C]
+#define SENSORS_MAIL_THRESHOLD_MIN_MM   10    // 1 cm
+#define SENSORS_MAIL_THRESHOLD_MAX_MM   40    // 4 cm
+#define SENSORS_VL53L7CX_ZONES          64    // 8x8 stref
+\end{lstlisting}
+
+\subsection{Sieć}
+\begin{lstlisting}[language=C]
+#define NETWORK_MQTT_QOS                1
+#define NETWORK_MQTT_KEEPALIVE_SEC      60
+#define NETWORK_WIFI_CONNECT_TIMEOUT_MS 10000
+#define NETWORK_MQTT_CONNECT_TIMEOUT_MS 10000
+\end{lstlisting}
+
+\subsection{Power Management}
+\begin{lstlisting}[language=C]
+#define MAIN_DEEP_SLEEP_INTERVAL_SEC    300   // 5 minut
+#define MAIN_COMMAND_WAIT_TIMEOUT_MS    5000  // 5 sekund
+\end{lstlisting}
+
+\section{Zużycie energii}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lllp{5cm}@{}}
+\toprule
+\textbf{Stan} & \textbf{Prąd} & \textbf{Czas} & \textbf{Uwagi} \\
+\midrule
+Deep Sleep & \textasciitilde10µA & 295s & VL53L7CX wyłączony (LPn=LOW) \\
+Pomiar & \textasciitilde50mA & 1s & VL53L7CX włączony + AHT20 \\
+WiFi+MQTT & \textasciitilde150mA & 4s & Połączenie + wysyłka danych \\
+\midrule
+\textbf{Średnie} & \textasciitilde\textbf{1mA} & -- & \textbf{Na baterii \textasciitilde1 miesiąc} \\
+\bottomrule
+\end{tabular}
+\caption{Profil zużycia energii}
+\end{table}
+
+\textbf{Kalkulacja czasu pracy na baterii}:
+\begin{itemize}
+    \item Bateria: 2000mAh (typowa Li-Ion 18650)
+    \item Średni prąd: 1mA
+    \item Czas pracy: $\frac{2000mAh}{1mA} = 2000h \approx 83$ dni
+\end{itemize}
+
+\section{Testowanie i debugging}
+
+\subsection{Przykładowe logi diagnostyczne}
+
+\begin{lstlisting}[caption=Poprawne uruchomienie systemu]
+I (4673) SENSOR_MGR: VL53L7CX gotowy do pomiaru (8x8, 1Hz)
+I (5353) SENSOR_MGR: AHT20: T=26.4C, H=40.9%
+I (5863) SENSOR_MGR: Bateria: 6.36 V
+I (5863) SENSOR_MGR: VL53L7CX: min_dist = 18 mm,
+                      mail = TAK, valid_targets = 32
+I (8124) NETWORK_MGR: Uzyskano IP: 10.114.137.105
+I (15604) NETWORK_MGR: MQTT polaczony
+I (15714) NETWORK_MGR: Wyslano dane MQTT (msg_id=38932)
+\end{lstlisting}
+
+\subsection{Typowe błędy i ich rozwiązania}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}p{4cm}p{9cm}@{}}
+\toprule
+\textbf{Błąd} & \textbf{Rozwiązanie} \\
+\midrule
+\texttt{AHT20 NACK} & Problem z połączeniem I2C: sprawdź piny (GPIO22/23), pull-up resistory (4.7kΩ), zasilanie 3.3V \\
+\texttt{VL53L7CX timeout} & Czujnik nie odpowiada: sprawdź pin LPn (GPIO1), zasilanie, połączenie I2C \\
+\texttt{MQTT timeout} & Brak internetu lub błędny broker URI: sprawdź WiFi credentials w NVS, ping broker \\
+\texttt{Task watchdog} & Brak \texttt{esp\_task\_wdt\_reset()}: dodaj reset przed długą operacją \\
+\bottomrule
+\end{tabular}
+\caption{Typowe błędy i ich rozwiązania}
+\end{table}
+
+\section{Podsumowanie}
+
+\subsection{Zrealizowane funkcjonalności}
+
+\begin{itemize}[noitemsep]
+    \item[\checkmark] Wielomodułowa architektura z jasnym podziałem odpowiedzialności
+    \item[\checkmark] Integracja 3 czujników (ToF, temperatura/wilgotność, ADC)
+    \item[\checkmark] Komunikacja WiFi + MQTT z automatycznym reconnect
+    \item[\checkmark] Deep Sleep dla oszczędności energii (\textasciitilde1 miesiąc na baterii)
+    \item[\checkmark] Detekcja listu w zakresie 1--4cm od czujnika (8×8 stref)
+    \item[\checkmark] Watchdog protection dla wszystkich długich operacji
+    \item[\checkmark] Power management (wyłączanie VL53L7CX gdy nie jest używany)
+    \item[\checkmark] Provisioning przez BLE (opcjonalne)
+    \item[\checkmark] Obsługa błędów, timeout'y, logi diagnostyczne
+\end{itemize}
+
+\subsection{Kod production-ready}
+
+Implementacja zawiera:
+\begin{itemize}
+    \item Kompletną obsługę błędów (retry, timeout, fallback)
+    \item Diagnostyczne logi na różnych poziomach (INFO, WARN, ERROR)
+    \item Optymalizację pod kątem zużycia energii
+    \item Modularność umożliwiającą łatwą rozbudowę
+    \item Zgodność z best practices ESP-IDF
+\end{itemize}
+
+\section{Możliwe rozszerzenia}
+
+\begin{enumerate}
+    \item \textbf{OTA (Over-The-Air) updates} -- zdalna aktualizacja firmware przez MQTT
+    \item \textbf{Kamera} -- zrobienie zdjęcia listu przy detekcji
+    \item \textbf{HTTPS/TLS} -- szyfrowane połączenie MQTT
+    \item \textbf{Dashboard web} -- wizualizacja danych w czasie rzeczywistym
+    \item \textbf{Powiadomienia push} -- integracja z FCM/APNS
+    \item \textbf{Historyczne dane} -- zapis do bazy danych (InfluxDB, MongoDB)
+\end{enumerate}
+
+\end{document}

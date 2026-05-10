@@ -1,0 +1,220 @@
+<resources>
+    <string name="app_name">PostIn</string>
+    <string name="dbm">%d dBm</string>
+    <string name="signal_strength">Signal strength: %s</string>
+    <string name="excellent">Excellent</string>
+    <string name="good">Good</string>
+    <string name="moderate">Moderate</string>
+    <string name="weak">Weak</string>
+    <string name="very_weak">Very weak</string>
+
+    <plurals name="devices_found">
+        <item quantity="one">%d device found</item>
+        <item quantity="other">%d devices found</item>
+    </plurals>
+
+    <!-- ERRORS -->
+    <string name="show_password">Show Password</string>
+    <string name="hide_password">Hide Password</string>
+    <string name="label_email_address">Email Address</string>
+    <string name="label_password">Password</string>
+    <string name="password_blank">Password cannot be empty.</string>
+    <string name="password_too_short">Password must be at least 8 characters long.</string>
+    <string name="password_too_long">Password cannot exceed 128 characters.</string>
+    <string name="password_no_digit">Password must contain at least one digit.</string>
+    <string name="password_no_letter">Password must contain at least one letter.</string>
+    <string name="passwords_do_not_match">Passwords do not match.</string>
+    <string name="email_blank">Email is required.</string>
+    <string name="invalid_email">Invalid email format.</string>
+    <string name="email_too_short">Email must be at least 2 characters.</string>
+    <string name="email_too_long">Email cannot be more than 100 characters.</string>
+    <string name="register_footer_text">Already have an account?</string>
+    <string name="register_screen_title">Create an Account</string>
+    <string name="register_screen_description">Create an account to pair your device and get real-time delivery alerts.</string>
+    <string name="button_label_sign_up">Sign Up</string>
+    <string name="button_label_sign_in">Sign In</string>
+    <string name="login_screen_title">Login to Your Account</string>
+    <string name="login_screen_description">Welcome back! Access your smart mailbox and check recent deliveries.</string>
+    <string name="login_footer_text">Don\'t have an account?</string>
+
+    <string name="register_error_email_already_used">This email is already in use.</string>
+    <string name="login_error_invalid_credentials">Invalid email or password.</string>
+
+    <string name="error_no_internet">You’re offline. Check your internet connection.</string>
+    <string name="error_request_timeout">Request timed out. Please try again</string>
+    <string name="error_too_many_requests">Too many requests. Please try again later</string>
+    <string name="error_server">A server error occurred. Please try again later</string>
+    <string name="error_unknown">An unknown error occurred. Please try again</string>
+    <string name="error_file_generic">Something went wrong while processing the file. Please try again.</string>
+    <string name="error_gallery_generic">Something went wrong. Please try picking a different image.</string>
+    <string name="error_camera_generic">We couldn\'t process your photo. Please try taking another one.</string>
+    <string name="error_cropper_generic">We couldn\'t crop your image. Please try again with a different photo.</string>
+
+
+
+    <string name="success">Success</string>
+
+    <string name="start_scanning">Start scanning</string>
+    <string name="stop_scanning">Stop scanning</string>
+    <string name="no_devices_found">No Bluetooth devices found</string>
+    <string name="devices_found">%1$d devices found</string>
+
+    <string name="bluetooth_disabled">Bluetooth is turned off. Please enable it to continue.</string>
+    <string name="bluetooth_not_supported">This device does not support Bluetooth Low Energy.</string>
+
+    <string name="permissions_denied">Bluetooth permissions are required to scan for nearby devices.</string>
+
+    <string name="connecting">Connecting to device...</string>
+    <string name="connected">Connected successfully!</string>
+    <string name="disconnected">Disconnected from device.</string>
+    <string name="connection_failed">Failed to connect. Please try again.</string>
+    <string name="configuration_cancelled">Configuration cancelled.</string>
+
+    <string name="wifi_config_title">Wi-Fi Configuration</string>
+    <string name="enter_ssid">Enter Wi-Fi network name (SSID)</string>
+    <string name="enter_password">Enter Wi-Fi password</string>
+    <string name="credentials_sent">Wi-Fi credentials sent successfully!</string>
+    <string name="credentials_failed">Failed to send Wi-Fi credentials. Please try again.</string>
+    <string name="configuration_success">Configuration was saved on the device.</string>
+    <string name="failed_to_save_credentials">Failed to save Wi-Fi credentials. Please try again.</string>
+    <string name="configuration_timeout">Could not save Wi-Fi credentials - no response received from the device</string>
+
+    <string name="received_message">Message received from device</string>
+    <string name="wifi_ok">Wi-Fi connection successful!</string>
+    <string name="wifi_error">Failed to connect to Wi-Fi. Please check your data.</string>
+
+    <string name="pairing_success_title">Mailbox paired!</string>
+    <string name="pairing_success_message">Your device has been successfully configured and paired.</string>
+    <string name="dismiss">Dismiss</string>
+
+    <string name="scan_devices">Scan devices</string>
+    <string name="retry">Retry</string>
+
+    <string name="connecting_to_device">Connecting to device...</string>
+    <string name="device_connection_timeout">Connection timed out. Please try again.</string>
+
+    <string name="no_device_selected">No device selected</string>
+    <string name="failed_to_establish_session">Failed to establish session</string>
+
+    <!-- ======== CONNECTION ======== -->
+    <string name="device_connected">Device connected successfully</string>
+    <string name="device_connection_failed">Failed to connect to device</string>
+
+    <!-- ======== PROOF OF POSSESSION ======== -->
+    <string name="session_established">Session established</string>
+    <string name="session_failed">Failed to establish secure session</string>
+
+    <!-- ======== WIFI SCAN ======== -->
+    <string name="wifi_scan_start">Scanning Wi-Fi networks…</string>
+    <string name="wifi_scan_failed">Failed to scan Wi-Fi networks</string>
+
+    <!-- ======== WIFI PROVISIONING ======== -->
+    <string name="wifi_config_sent">Wi-Fi credentials sent to device</string>
+    <string name="wifi_config_applied">Wi-Fi settings applied</string>
+    <string name="provisioning_success">Device connected to Wi-Fi successfully</string>
+
+    <!-- Generic provisioning failure -->
+    <string name="provisioning_failed">Provisioning failed. Please try again.</string>
+
+    <!-- UI Labels -->
+    <string name="send_credentials">Send credentials</string>
+    <string name="connect_to_wifi">Connect to Wi-Fi</string>
+    <string name="password">Password</string>
+    <string name="scan_wifi_networks">Scan Wi-Fi Networks</string>
+
+    <!-- Provisioning Steps -->
+    <string name="provisioning_step_scan">Scan for BLE devices</string>
+    <string name="provisioning_step_proof">Proof of possession</string>
+    <string name="provisioning_step_wifi_scan">Configure Wi-Fi</string>
+    <string name="provisioning_step_success">Success</string>
+
+    <!-- Provisioning Screen Titles -->
+    <string name="provisioning_step_scan_title">Scan for Devices</string>
+    <string name="provisioning_step_proof_title">Proof of Possession</string>
+    <string name="provisioning_step_wifi_title">Configure Wi-Fi</string>
+
+    <string name="provisioning_success_title">Device configured</string>
+    <string name="provisioning_success_body">
+    Your device has been successfully connected to Wi-Fi.
+    </string>
+    <string name="provisioning_success_back_to_scan">Pair another device</string>
+    <string name="provisioning_success_finish">Done</string>
+
+    <!-- Provisioning Actions -->
+    <string name="navigate_back">Go back</string>
+    <string name="reset">Reset</string>
+    <string name="ble_permissions_denied">Bluetooth permissions are required to scan for devices</string>
+    <string name="creating_mailbox">Creating your mailbox…</string>
+    <string name="mailbox_creation_failed">Failed to create mailbox. Please try again.</string>
+
+
+
+    <!-- Dashboard -->
+    <string name="status_empty">Mailbox is empty</string>
+    <string name="status_new_delivery">You have a new delivery!</string>
+    <string name="status_battery_low">Battery is low</string>
+    <string name="status_offline">Device offline</string>
+    <string name="loading_state_title">Syncing your mailboxes…</string>
+
+    <string name="time_just_now">Just now</string>
+    <string name="time_yesterday">Yesterday</string>
+
+    <plurals name="time_minutes_ago">
+        <item quantity="one">1 minute ago</item>
+        <item quantity="other">%d minutes ago</item>
+    </plurals>
+
+    <plurals name="time_hours_ago">
+        <item quantity="one">1 hour ago</item>
+        <item quantity="other">%d hours ago</item>
+    </plurals>
+
+    <plurals name="time_days_ago">
+        <item quantity="one">1 day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+
+    <string name="pair_new_device">Pair new device</string>
+    <string name="label_my_mailboxes">My Mailboxes</string>
+
+    <!-- MAILBOX DETAILS -->
+    <string name="history_event_package_delivered">Package delivered</string>
+    <string name="history_event_mail_collected">Mail collected</string>
+    <string name="history_event_mailbox_cleared">Mailbox cleared</string>
+    <string name="history_event_battery_low">Low battery warning</string>
+    <string name="history_event_device_paired">Device paired</string>
+    <string name="history_event_name_changed">Name changed</string>
+    <string name="history_event_interval_changed">Check interval changed</string>
+    <string name="history_event_led_changed">LED status changed</string>
+    <string name="history_event_connection_lost">Connection lost</string>
+    <string name="history_event_error">Error</string>
+    <string name="history_section_title">Recent Activity</string>
+    <string name="history_section_no_events">No activity yet</string>
+    <string name="history_section_no_events_description">Events will appear here when your mailbox detects activity</string>
+    <string name="history_section_error">Couldn\'t load activity history</string>
+
+    <!-- Mailbox Config -->
+    <string name="config_interval_title">Update Interval</string>
+    <string name="config_led_title">LED Indicator</string>
+    <string name="config_led_on">On</string>
+    <string name="config_led_off">Off</string>
+
+    <!-- Edit Dialogs -->
+    <string name="edit_name_title">Edit Mailbox Name</string>
+    <string name="edit_name_description">Choose a name for your mailbox</string>
+    <string name="edit_name_label">Name</string>
+    <string name="edit_interval_title">Edit Update Interval</string>
+    <string name="edit_interval_description">Set how often the device updates its status</string>
+    <string name="edit_interval_label">Interval (seconds)</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="error_update_failed">Failed to update. Please try again.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_close">Close settings</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_logout">Log out</string>
+
+
+</resources>

@@ -1,0 +1,60 @@
+# ESP-IDF build output
+build/
+*.bin
+*.elf
+*.map
+
+# SDK config
+sdkconfig.old
+sdkconfig.*.old
+
+# Dependencies
+dependencies.lock
+dependencies/
+managed_components/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+
+# IDE
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+.project
+.cproject
+.settings/
+
+# VS Code (uncommit if team doesn't share settings)
+# .vscode/
+
+# System files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+
+# Flash encryption & security
+*.pem
+*.key
+encryption_keys/
+flash_encryption_key.bin
+secure_boot_signing_key.pem
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~.nib
